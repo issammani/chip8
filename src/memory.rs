@@ -67,4 +67,65 @@ impl<const ADDRESS_BITS: u32> Memory<ADDRESS_BITS> {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::address::Address;
 
+    #[test]
+    fn size_matches_address_bits() {
+        let mem: Memory<12> = Memory::new();
+        assert_eq!(mem.size(), 4096);
+    }
+
+    #[test]
+    fn write_read_roundtrip() {
+        let mut memory = Memory::<12>::new();
+        let address = Address::<12>::new(0x123);
+        memory.write8(address, 0xAA);
+        assert_eq!(memory.read8(address), 0xAA);
+    }
+
+    #[test]
+    fn read16_be_combines_bytes() {
+        let mut memory = Memory::<12>::new();
+        let address = Address::<12>::new(0x123);
+        memory.write8(address, 0x12);
+        memory.write8(address.wrapping_add(1), 0x34);
+        assert_eq!(memory.read16_be(address), 0x1234);
+    }
+
+    #[test]
+    fn load_copies_data() {
+        let mut memory = Memory::<12>::new();
+        let address = Address::<12>::new(0x11);
+        memory.load(address, &[1, 2, 3, 4]).unwrap();
+        assert_eq!(memory.read8(address), 1);
+        assert_eq!(memory.read8(address.wrapping_add(1)), 2);
+        assert_eq!(memory.read8(address.wrapping_add(2)), 3);
+        assert_eq!(memory.read8(address.wrapping_add(3)), 4);
+    }
+
+    #[test]
+    fn load_out_of_bounds_erorrs() {
+        let mut memory = Memory::<12>::new();
+        // Only one byte left
+        let address = Address::<12>::new(4095);
+        let err = memory.load(address, &[1, 1, 1]).unwrap_err();
+        assert_eq!(err, ());
+    }
+
+    #[test]
+    fn one_byte_of_memory() {
+        let memory = Memory::<0>::new();
+        let address = Address::<0>::new(0);
+        assert_eq!(memory.size(), 1);
+        assert_eq!(memory.read8(address), 0);
+    }
+
+    #[test]
+    fn bits32_creates_full_address_space() {
+        // TODO(Issam): Find a smart way to test this. We don't want to allocate 4GB of memory in
+        // tests :) !
+    }
+}
