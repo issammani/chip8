@@ -31,6 +31,10 @@ impl<const ADDRESS_BITS: u32> Address<ADDRESS_BITS> {
     pub fn raw(self) -> u32 {
         self.0
     }
+
+    pub fn as_usize(self) -> usize {
+        self.0 as usize
+    } 
 }
 
 
